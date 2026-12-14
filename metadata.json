@@ -1,0 +1,6 @@
+{
+  "name": "WorldNest Market",
+  "description": "Shop useful home, fashion, beauty, technology, fitness, pet and travel products worldwide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

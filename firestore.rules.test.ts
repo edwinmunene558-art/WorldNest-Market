@@ -1,0 +1,106 @@
+// Verification test specification for WorldNest Market Firestore Security Rules
+// Covers the 12 adversarial payloads from security_spec.md against DRAFT_firestore.rules / firestore.rules.
+
+export const DIRTY_DOZEN_CASES = [
+  {
+    name: '01. Profile Shadow Field (isAdmin: true)',
+    path: '/users/u1',
+    auth: { uid: 'u1', email_verified: true },
+    payload: {
+      uid: 'u1',
+      displayName: 'Alex',
+      email: 'alex@example.com',
+      preferredCurrency: 'USD',
+      isAdmin: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '02. Profile Identity Spoof',
+    path: '/users/u1',
+    auth: { uid: 'u2', email_verified: true },
+    payload: {
+      uid: 'u1',
+      displayName: 'Mallory',
+      email: 'mallory@example.com',
+      preferredCurrency: 'USD',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '03. Cross-User PII Read',
+    path: '/users/u1',
+    auth: { uid: 'u2', email_verified: true },
+    operation: 'get',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '04. Unverified Email Write',
+    path: '/users/u1',
+    auth: { uid: 'u1', email_verified: false },
+    payload: {
+      uid: 'u1',
+      displayName: 'Unverified',
+      email: 'u1@example.com',
+      preferredCurrency: 'USD',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '05. Wishlist Orphan Write without parent /users/u1',
+    path: '/users/u1/wishlist/1',
+    auth: { uid: 'u1', email_verified: true },
+    payload: { userId: 'u1', productId: 1 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '06. Order Identity Spoof',
+    path: '/orders/ord_1',
+    auth: { uid: 'u2', email_verified: true },
+    payload: { userId: 'u1', orderNumber: 'WN-2026-1001' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '07. Order Forged Timestamp',
+    path: '/orders/ord_2',
+    auth: { uid: 'u1', email_verified: true },
+    payload: { userId: 'u1', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '08. Order Terminal State Bypass (delivered -> packing)',
+    path: '/orders/ord_delivered',
+    auth: { uid: 'u1', email_verified: true },
+    operation: 'update',
+    payload: { status: 'packing' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '09. Order Empty Items Array',
+    path: '/orders/ord_3',
+    auth: { uid: 'u1', email_verified: true },
+    payload: { userId: 'u1', items: [] },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Order Unscoped List Scraping',
+    path: '/orders',
+    auth: { uid: 'u2', email_verified: true },
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Review Rating Out of Bounds (99)',
+    path: '/reviews/rev_1',
+    auth: { uid: 'u1', email_verified: true },
+    payload: { productId: 1, userId: 'u1', rating: 99 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. ID Poisoning (>128 chars)',
+    path: `/orders/${'a'.repeat(150)}`,
+    auth: { uid: 'u1', email_verified: true },
+    payload: { userId: 'u1' },
+    expected: 'PERMISSION_DENIED',
+  },
+];
